@@ -17,6 +17,7 @@ p{text-wrap:pretty}
 /* header */
 .top{display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;max-width:1480px;margin:auto}
 .top h1{font-size:20px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.top .copy{font-size:13px;opacity:.65;white-space:nowrap}
 .tapebox{background:var(--cream);color:var(--ink);font-family:var(--hand);font-size:20px;line-height:1;padding:0 14px;min-height:40px;border-radius:2px;box-shadow:0 1px 3px #000a,inset 0 0 0 1px #0002;max-width:300px;overflow:hidden;transition:transform var(--t)}
 .tapebox span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tapebox:hover{transform:translateY(-1px)}
 nav{display:flex;gap:4px;margin-left:auto}
