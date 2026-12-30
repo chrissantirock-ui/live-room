@@ -62,9 +62,25 @@ class TapePrint { constructor(gen) { this.e = new LP1(2600); this.d = new LP1(26
       y = this.l2.p(this.l1.p(y)); b[i] = y - this.dc.p(y);
     } } }
 
-class Strip { constructor() { this.tone = new LP1(16500); this.bump = new BQ('pk', 72, 1.6, 0.8); this.lo = new BQ(); this.mid = new BQ(); this.hi = new BQ(); this.dc = new LP1(14); this.env = 0; this.slow = 0; this.cg = 1; this.gr = 0; this.a = 0; this.hz = new LP1(5200); }
-  set(t) { this.lo.set('ls', 110, t.bass, 0.7); this.mid.set('pk', 1600, t.mid, 0.65); this.hi.set('hs', 7000, t.treble, 0.7); this.a = t.comp; }
+/* Amp and cabinet voicings, in front of the console strip: drive into soft clipping, then the cabinet's own EQ and top rolloff. Style names, not brands. */
+const AMPS = [null,
+  { g: 3.2, bias: 0.08, st: 1, hp: 55, ls: [130, 2.5], mid: [750, 2.5, 0.8], hs: [5200, -1], lp: 4300, out: db(-3) },
+  { g: 1.6, bias: 0.03, st: 1, hp: 65, ls: [100, 1.5], mid: [680, -3, 0.9], hs: [6500, 3.5], lp: 6800, out: db(-1) },
+  { g: 6, bias: 0.06, st: 1, hp: 75, ls: [120, 1], mid: [1050, 3.5, 0.8], hs: [5800, 1.5], lp: 5200, out: db(-5) },
+  { g: 9, bias: 0.05, st: 2, hp: 85, ls: [110, 0], mid: [620, -1.5, 0.8], hs: [6000, 2.5], lp: 5000, out: db(-7) },
+  { g: 13, bias: 0.04, st: 2, hp: 90, ls: [95, 3], mid: [480, -4, 0.9], hs: [5600, 1], lp: 4200, out: db(-9) },
+  { g: 2.2, bias: 0.05, st: 1, hp: 32, ls: [85, 4], mid: [300, 1.5, 0.8], hs: [3800, -2], lp: 2900, out: db(-2) }];
+
+class Strip { constructor() { this.tone = new LP1(16500); this.bump = new BQ('pk', 72, 1.6, 0.8); this.lo = new BQ(); this.mid = new BQ(); this.hi = new BQ(); this.dc = new LP1(14); this.env = 0; this.slow = 0; this.cg = 1; this.gr = 0; this.a = 0; this.hz = new LP1(5200);
+    this.amp = null; this.aHp = new BQ(); this.aLs = new BQ(); this.aMid = new BQ(); this.aHs = new BQ(); this.aLp = new BQ(); this.aDc = new LP1(12); }
+  set(t) { this.lo.set('ls', 110, t.bass, 0.7); this.mid.set('pk', 1600, t.mid, 0.65); this.hi.set('hs', 7000, t.treble, 0.7); this.a = t.comp;
+    const M = AMPS[t.amp || 0] || null; this.amp = M;
+    if (M) { this.aHp.set('hp', M.hp, 0, 0.7); this.aLs.set('ls', M.ls[0], M.ls[1], 0.7); this.aMid.set('pk', M.mid[0], M.mid[1], M.mid[2]); this.aHs.set('hs', M.hs[0], M.hs[1], 0.7); this.aLp.set('lp', M.lp, 0, 0.7); } }
   run(b, n, hiss) {
+    if (this.amp) { const M = this.amp, g = M.g, bs = M.bias, tb = Math.tanh(bs), trim = M.out, two = M.st === 2;
+      this.aHp.run(b, n);
+      for (let i = 0; i < n; i++) { let y = Math.tanh(b[i] * g + bs) - tb; if (two) y = Math.tanh(y * g + bs) - tb; y *= trim; b[i] = y - this.aDc.p(y); }
+      this.aLs.run(b, n); this.aMid.run(b, n); this.aHs.run(b, n); this.aLp.run(b, n); }
     this.tone.run(b, n); this.bump.run(b, n);
     if (hiss) for (let i = 0; i < n; i++) { const w = (Math.random() - 0.5) * hiss; b[i] += w - 0.6 * this.hz.p(w); }
     this.lo.run(b, n); this.mid.run(b, n); this.hi.run(b, n);
